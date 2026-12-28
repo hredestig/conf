@@ -8,6 +8,7 @@ unix:
 	cp dot-bashrc ~/.bashrc
 	cp dot-tmux.conf ~/.tmux.conf
 	cp bin/* ~/bin
+	mkdir ~/.config && cp -r config-fish ~/.config/fish
 win: 
 	D='/cygdrive/c/Users/gbfjc/'
 	mkdir -p $(D)/.emacs.d/lisp
