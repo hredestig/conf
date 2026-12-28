@@ -1,53 +1,43 @@
 ;; magit
-(require 'magit)
-(global-set-key "\C-cj" 'magit-status)
+(global-set-key (kbd "C-c j") #'magit-status)
 
 ;; iedit
-(require 'iedit)
-(global-set-key "\C-ct" 'iedit-mode)
+(global-set-key (kbd "C-c t") #'iedit-mode)
 
-;; outlook
-(require 'outlookedit)
+;; outlook (windows only)
+(when (eq system-type 'windows-nt)
+  (require 'outlookedit))
 
-;; groovy
-;; (autoload 'groovy-mode "groovy-mode" "Major mode for editing Groovy code." t)
-;; (add-to-list 'auto-mode-alist '("\.groovy$" . groovy-mode))
-;; (add-to-list 'interpreter-mode-alist '("groovy" . groovy-mode))
-;; (add-hook 'groovy-mode-hook
-;;           '(lambda ()
-;;              (require 'groovy-electric)
-;;              (groovy-electric-mode)))
-(require 'groovy-mode)
+;; groovy-mode, markdown-mode, graphviz-dot-mode: loaded via package autoloads
+(add-to-list 'auto-mode-alist '("\\.Rmd\\'" . markdown-mode))
+(add-to-list 'auto-mode-alist '("\\.md\\'" . markdown-mode))
 
 ;; sh
 (defun sh-send-line-or-region (&optional step)
-  (interactive ())
+  (interactive)
   (let ((proc (get-process "shell"))
-        pbuf min max command)
+        pbuff min max command)
     (unless proc
       (let ((currbuff (current-buffer)))
         (shell)
         (switch-to-buffer currbuff)
-        (setq proc (get-process "shell"))
-        ))
+        (setq proc (get-process "shell"))))
     (setq pbuff (process-buffer proc))
     (if (use-region-p)
         (setq min (region-beginning)
               max (region-end))
-      (setq min (point-at-bol)
-            max (point-at-eol)))
+      (setq min (line-beginning-position)
+            max (line-end-position)))
     (setq command (concat (buffer-substring min max) "\n"))
     (with-current-buffer pbuff
       (goto-char (process-mark proc))
       (insert command)
-      (move-marker (process-mark proc) (point))
-      ) ;;pop-to-buffer does not work with save-current-buffer -- bug?
-    (process-send-string  proc command)
+      (move-marker (process-mark proc) (point)))
+    (process-send-string proc command)
     (display-buffer (process-buffer proc) t)
-    (when step 
+    (when step
       (goto-char max)
-      (next-line))
-    ))
+      (forward-line 1))))
 
 (defun sh-send-line-or-region-and-step ()
   (interactive)
@@ -56,211 +46,162 @@
   (interactive)
   (pop-to-buffer (process-buffer (get-process "shell")) t))
 
-;; confluence
-(require 'confluence)
-(setq confluence-url "http://confluence.be.bayercropscience/rpc/xmlrpc")
-
 ;; yas
-(require 'yasnippet)
-(when (>= emacs-major-version 24)
-  (yas-global-mode 1))
-(yas/load-directory (concat prefix "yasnippets")) 
-(global-set-key "\C-cg" 'yas/expand)
+(with-eval-after-load 'yasnippet
+  (add-to-list 'yas-snippet-dirs (concat prefix "yasnippets")))
+(when (require 'yasnippet nil t)
+  (yas-global-mode 1)
+  (global-set-key (kbd "C-c g") #'yas-expand))
 
-;; cua
+;; cua (rectangles only)
 (setq cua-enable-cua-keys nil)
 (setq cua-toggle-set-mark nil)
-(cua-mode)
-(global-set-key "\C-ci" 'cua-set-rectangle-mark)
-
-;; markdown
-(autoload 'markdown-mode "markdown-mode.el"
-  "Major mode for editing Markdown files" t)
-(setq auto-mode-alist
-	  (cons '("\\.Rmd" . markdown-mode) auto-mode-alist))
-(setq auto-mode-alist
-	  (cons '("\\.md" . markdown-mode) auto-mode-alist))
+(cua-mode 1)
+(global-set-key (kbd "C-c i") #'cua-set-rectangle-mark)
 
 ;; auctex
 (setq TeX-auto-save t)
 (setq TeX-parse-self t)
 (setq reftex-plug-into-AUCTeX t)
 
-;; make eshell use ansi visual mode after these commands
-(eval-after-load "em-term"
-  '(add-to-list 'eshell-visual-commands "vim"))
-(eval-after-load "em-term"
-  '(add-to-list 'eshell-visual-commands "zsh"))
-(eval-after-load "em-term"
-  '(add-to-list 'eshell-visual-commands "perldoc"))
-(eval-after-load "em-term"
-  '(add-to-list 'eshell-visual-commands "mc"))
-(eval-after-load "em-term"
-  '(add-to-list 'eshell-visual-commands "bash"))
-(eval-after-load "em-term"
-  '(add-to-list 'eshell-visual-commands "lynx"))
+;; make eshell use a visual terminal for these commands
+(with-eval-after-load 'em-term
+  (dolist (cmd '("vim" "zsh" "perldoc" "mc" "bash" "lynx"))
+    (add-to-list 'eshell-visual-commands cmd)))
 
 ;; python
-(load "python-extras.el")
-(add-hook 
- 'python-mode-hook (lambda ()
-		     (local-set-key "\C-c\C-e" 'python-extras-run-line)
-		     (local-set-key "\C-c\C-g" 'python-extras-run-line-no-indent)
-		     ))
+(load "python-extras" nil t)
+(add-hook 'python-mode-hook
+          (lambda ()
+            (local-set-key (kbd "C-c C-e") #'python-extras-run-line)
+            (local-set-key (kbd "C-c C-g") #'python-extras-run-line-no-indent)))
 
 ;; ess
-(load "ess-site.el")
-(require 'ess-site)
-(setq-default inferior-R-args "--no-restore-history --no-save --no-restore ")
-(setq ess-eval-visibly-p nil)
+(setq inferior-R-args "--no-restore-history --no-save --no-restore ")
+(setq ess-eval-visibly nil)
+(setq ess-use-tracebug t)
+(setq ess-roxy-str "#'")
 (setq comint-scroll-to-bottom-on-input t)
 (setq comint-scroll-to-bottom-on-output t)
 (setq comint-move-point-for-output t)
 (setq comint-scroll-show-maximum-output t)
-(setq ess-smart-S-assign-key "<")
-(ess-toggle-underscore nil)
-(ess-toggle-underscore nil)
-(setq ess-use-tracebug t)
-(setq ess-roxy-str "#'")
+(with-eval-after-load 'ess-r-mode
+  ;; old smart-assign behaviour: "<" inserts " <- ", pressing it again gives "<"
+  (define-key ess-r-mode-map (kbd "<") #'ess-insert-assign)
+  (define-key inferior-ess-r-mode-map (kbd "<") #'ess-insert-assign)
+  ;; "_" is just an underscore
+  (define-key ess-r-mode-map (kbd "_") #'self-insert-command)
+  (define-key inferior-ess-r-mode-map (kbd "_") #'self-insert-command))
 (add-hook 'ess-mode-hook (lambda ()
-			   (subword-mode t)
-			   (auto-fill-mode t)
-			   (setq fill-column 80)))
-(defun R2 ()
-  (interactive)
-  (let ((inferior-R-program-name "/tools/bioinfo/app/R-2.14.2/bin/R"))
-	(R)))
+                           (subword-mode t)
+                           (auto-fill-mode t)
+                           (setq fill-column 80)))
 
 ;; org-mode
-(require 'org-install)
 (setq org-todo-keywords
-      '((sequence "TODO(t)" "STARTED(s!)" "WAIT(w@/!)" "|" "DONE(d!)" 
-				  "CANCELED(c@)"  "DELEGATED(e@)")))
+      '((sequence "TODO(t)" "STARTED(s!)" "WAIT(w@/!)" "|" "DONE(d!)"
+                  "CANCELED(c@)" "DELEGATED(e@)")))
 (setq org-html-xml-declaration "<!-- <xml version=\"1.0\" encoding=\"utf-8\"> -->")
-(setq org-export-with-LaTeX-fragments t)
+(setq org-export-with-latex t)
 (setq org-hide-block-startup t)
 (setq org-hide-leading-stars nil)
-(add-to-list 'auto-mode-alist '("\\.org$" . org-mode))
-(define-key global-map "\C-cl" 'org-store-link)
-(define-key global-map "\C-ca" 'org-agenda)
+(global-set-key (kbd "C-c l") #'org-store-link)
+(global-set-key (kbd "C-c a") #'org-agenda)
 (setq org-log-done t)
 (setq org-directory "~/notes")
 (setq org-default-notes-file (concat org-directory "/notes.org"))
-(load "2org.el")
-(defun org-babel-execute-if-no-file-collision ()
-  (let ((info (org-babel-get-src-block-info)))
-    (setq result-file (cdr (assoc :file (nth 2 info))))
-    (if (save-excursion
-	  (goto-char 0)
-	  (re-search-forward (concat ":file +" result-file) nil t)
-	  (re-search-forward (concat ":file +" result-file) nil t))
-	(message (concat result-file " defined in more than one source block"))
-      (org-babel-execute-maybe))))
-(add-hook 'org-ctrl-c-ctrl-c-hook 'org-babel-execute-if-no-file-collision)
-;; (org-babel-do-load-languages
-;;  'org-babel-load-languages
-;;  '((dot . t)))
-(defadvice org-babel-execute-maybe (around org-babel-stop-on-collision)
-  "stop execution of result file defined more than once"
-  (let ((info (org-babel-get-src-block-info)))
-    (setq result-file (cdr (assoc :file (nth 2 info))))
-	(if result-file 
-		(if (save-excursion
-			  (goto-char 0)
-			  (re-search-forward (concat ":file +" result-file) nil t)
-			  (re-search-forward (concat ":file +" result-file) nil t))
-			(error (concat result-file " defined in more than one source block"))))
-	  ad-do-it))
-(ad-activate 'org-babel-execute-maybe)
 
-(add-hook 'org-mode-hook (lambda ()
-			   (visual-line-mode t)
-			   (abbrev-mode)
-			   (setq ess-dialect "R")
-			   (font-lock-add-keywords nil
-						   '(("\\\\cite.\\{0,1\\}{[^}]*}" .
-						      font-lock-keyword-face)))
-			   (font-lock-add-keywords nil
-						   '(("\\\\ref.\\{0,1\\}{[^}]*}" .
-						      font-lock-keyword-face)))
+(defun my/org-babel-result-file-collision-p ()
+  "Return the :file of the src block at point if another block uses it too."
+  (let* ((info (org-babel-get-src-block-info))
+         (result-file (cdr (assoc :file (nth 2 info)))))
+    (when (and result-file
+               (save-excursion
+                 (goto-char (point-min))
+                 (let ((re (concat ":file +" (regexp-quote result-file))))
+                   (and (re-search-forward re nil t)
+                        (re-search-forward re nil t)))))
+      result-file)))
 
-			   (local-set-key "\C-c(" '2org-insert-inline-math)
-			   (local-set-key "\C-cE" '2org-insert-equation)
-			   (local-set-key "\C-cc" 'org-babel-new-hash-no-eval)
-			   (local-set-key "\C-c\C-z" 'ess-switch-to-end-of-ESS)
-			   (local-set-key "\C-c\C-g" 'org-set-tags)))
+(defun my/org-babel-stop-on-collision (orig &rest args)
+  "Stop execution of a result file defined more than once."
+  (let ((f (my/org-babel-result-file-collision-p)))
+    (if f
+        (error "%s defined in more than one source block" f)
+      (apply orig args))))
 
+(with-eval-after-load 'org
+  (load "2org" nil t)
+  (advice-add 'org-babel-execute-maybe :around #'my/org-babel-stop-on-collision))
 
-;; graphviz
-(load "graphviz-dot-mode.el")
+(add-hook 'org-mode-hook
+          (lambda ()
+            (visual-line-mode t)
+            (abbrev-mode)
+            (setq-local ess-dialect "R")
+            (font-lock-add-keywords nil
+                                    '(("\\\\cite.\\{0,1\\}{[^}]*}" . font-lock-keyword-face)
+                                      ("\\\\ref.\\{0,1\\}{[^}]*}" . font-lock-keyword-face)))
+            (local-set-key (kbd "C-c (") #'2org-insert-inline-math)
+            (local-set-key (kbd "C-c E") #'2org-insert-equation)
+            (local-set-key (kbd "C-c c") #'org-babel-new-hash-no-eval)
+            (local-set-key (kbd "C-c C-z") #'ess-switch-to-end-of-ESS)
+            (local-set-key (kbd "C-c C-g") #'org-set-tags-command)))
 
 ;; markerpen
 (require 'markerpen)
-(global-set-key (kbd "C-c m") 'markerpen-mark-region)
-(global-set-key (kbd "C-c M") 'markerpen-clear-all-marks)
+(global-set-key (kbd "C-c m") #'markerpen-mark-region)
+(global-set-key (kbd "C-c M") #'markerpen-clear-all-marks)
 
-;; jira
-;; (require 'org-jira) 
-
-;; adaptive-wrap
-(require 'adaptive-wrap)
-
-;; elscreen
-(load "elscreen" "ElScreen" t)
-(setq elscreen-display-tab nil)
-(elscreen-start)
+;; tabs / workspaces (built-in replacement for elscreen; prefix C-x t)
+(setq tab-bar-show nil)
+(tab-bar-mode 1)
 
 ;; dired
 (setq dired-recursive-deletes 'top)
 (setq dired-recursive-copies 'top)
-(defun dired-do-shell-command-in-background (command)
-  "In dired, do shell command in background on the file or directory named on this line."
-  (interactive
-   (list (dired-read-shell-command (concat "& on " "%s: ") nil (list (dired-get-filename)))))
-  (call-process command nil 0 nil (dired-get-filename)))
 (setq dired-listing-switches "-lhB")
-(require 'dired-x nil t)		;dired-x
-(add-hook 'dired-mode-hook
-	  (lambda ()
-	    (setq dired-guess-shell-alist-user
-		  (list
-		   (list "\\.jpg$" "display")
-		   (list "\\.jpeg$" "display")
-		   (list "\\.eps$" "display")
-		   (list "\\.png$" "display")
-		   (list "\\.gif$" "display")
-		   (list "\\.pdf$" "xpdf")
-		   (list "\\.ps$" "evince")
-		   (list "\\.xls$" "gnumeric")
-		   (list "\\.ods$" "oocalc")
-		   (list "\\.ppt$" "ooimpress")
-		   (list "\\.gnumeric$" "gnumeric")
-		   (list "\\.doc$" "oowriter")
-		   (list "\\.odt$" "openoffice.org2.3")
-		   ))
-
-	    (load "dired-x")
- 	    (local-set-key "\M-o" 'other-window)
-	    (local-set-key "&" 'dired-do-shell-command-in-background)
-	    ))
-(define-key dired-mode-map "k" 'dired-kill-subdir)
+(setq dired-guess-shell-alist-user
+      '(("\\.jpe?g\\'" "display")
+        ("\\.eps\\'" "display")
+        ("\\.png\\'" "display")
+        ("\\.gif\\'" "display")
+        ("\\.pdf\\'" "xdg-open")
+        ("\\.ps\\'" "evince")
+        ("\\.xlsx?\\'" "libreoffice")
+        ("\\.ods\\'" "libreoffice")
+        ("\\.pptx?\\'" "libreoffice")
+        ("\\.gnumeric\\'" "gnumeric")
+        ("\\.docx?\\'" "libreoffice")
+        ("\\.odt\\'" "libreoffice")))
+(defun dired-do-shell-command-in-background (command)
+  "In dired, run COMMAND in background on the file or directory on this line."
+  (interactive
+   (list (dired-read-shell-command "& on %s: " nil (list (dired-get-filename)))))
+  (call-process command nil 0 nil (dired-get-filename)))
+(with-eval-after-load 'dired
+  (require 'dired-x)
+  (define-key dired-mode-map (kbd "M-o") #'other-window)
+  (define-key dired-mode-map (kbd "&") #'dired-do-shell-command-in-background)
+  (define-key dired-mode-map (kbd "k") #'dired-kill-subdir))
 
 ;; ispell
-(setq ispell-tex-skip-alists
-	  (list
-	   (append
-		(car ispell-tex-skip-alists)
-		'(("\\\\cite"            ispell-tex-arg-end)
-		  ("\\\\citep"            ispell-tex-arg-end)
-		  ("\\\\nocite"          ispell-tex-arg-end)
-		  ("\\\\includegraphics" ispell-tex-arg-end)
-		  ("\\\\bibliography"    ispell-tex-arg-end)
-		  ("\\\\ref"             ispell-tex-arg-end)
-		  ("\\\\web"             ispell-tex-arg-end)
-		  ("\\\\code"            ispell-tex-arg-end)
-		  ("\\\\label"           ispell-tex-arg-end)))
-	   (cadr ispell-tex-skip-alists)))
-(ispell-change-dictionary "english")
+(setq ispell-dictionary "english")
+(with-eval-after-load 'ispell
+  (setq ispell-tex-skip-alists
+        (list
+         (append
+          (car ispell-tex-skip-alists)
+          '(("\\\\cite"            ispell-tex-arg-end)
+            ("\\\\citep"           ispell-tex-arg-end)
+            ("\\\\nocite"          ispell-tex-arg-end)
+            ("\\\\includegraphics" ispell-tex-arg-end)
+            ("\\\\bibliography"    ispell-tex-arg-end)
+            ("\\\\ref"             ispell-tex-arg-end)
+            ("\\\\web"             ispell-tex-arg-end)
+            ("\\\\code"            ispell-tex-arg-end)
+            ("\\\\label"           ispell-tex-arg-end)))
+         (cadr ispell-tex-skip-alists))))
 
 ;; colors
-(load "cd-colors.el")
+(load "cd-colors" nil t)

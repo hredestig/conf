@@ -105,7 +105,7 @@
        `(cd-org-project-kwd-face ((t (:background ,project-bg :foreground "white" ,@box))))
        `(cd-org-waiting-kwd-face ((t (:background ,waiting-bg :foreground "white" ,@box))))
        `(cd-org-someday-kwd-face ((t (:background ,someday-bg :foreground "white" ,@box))))
-       `(cd-org-started-kwd-face ((t (:background ,started-bg :foreground "white" `@box))))
+       `(cd-org-started-kwd-face ((t (:background ,started-bg :foreground "white" ,@box))))
        `(cd-org-cancelled-kwd-face ((t (:background ,cancelled-bg :foreground "white" ,@box))))
        `(cd-org-delegated-kwd-face ((t (:background ,delegated-bg :foreground "white" ,@box))))
        
@@ -196,7 +196,7 @@
        ;; Modeline and Things in the Modeline
        `(modeline ((t (:background ,modeline-active :foreground "black" ,@box))))
        `(mode-line-inactive ((t (:background ,modeline-inactive :foreground "#000000" ,@box))))
-       `(modeline-buffer-id ((t (:background nil :foreground "black"))))
+       `(mode-line-buffer-id ((t (:background unspecified :foreground "black"))))
        `(modeline-mousable ((t (:background "DarkRed" :foreground "white"))))
        `(modeline-mousable-minor-mode ((t (:background "DarkRed" :foreground "white"))))
        `(window-number-face ((t (:foreground "#FF7777"))))
@@ -224,7 +224,7 @@
 (defun color-theme-cd-terminal ()
   (color-theme-cd)
   (custom-set-faces
-   `(default ((t (:background nil :foreground "brightwhite"))))
+   `(default ((t (:background unspecified :foreground "brightwhite"))))
    `(font-lock-variable-name-face ((t (:foreground "blue"))))
    `(font-lock-string-face ((t (:foreground "green"))))
    `(font-lock-builtin-face ((t (:foreground "blue" :bold t))))
