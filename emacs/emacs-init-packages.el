@@ -4,7 +4,10 @@
 
 (setq package-selected-packages
       '(ess magit graphviz-dot-mode groovy-mode adaptive-wrap
-        auctex markdown-mode yasnippet iedit))
+        auctex markdown-mode yasnippet iedit
+        ;; python ide, see emacs-init-python.el
+        vertico orderless marginalia consult corfu diff-hl
+        envrc dape python-pytest))
 
 (package-initialize)
 

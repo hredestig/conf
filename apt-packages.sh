@@ -1,6 +1,6 @@
 #!/bin/bash
+set -e
 
-PACKAGES=( emacs24 git python-pip )
-for pkg in "${PACKAGES[@]}"; do
-	sudo apt-get install ${pkg}
-done
+PACKAGES=( emacs git build-essential ripgrep direnv fish tmux curl )
+sudo apt-get update
+sudo apt-get install -y "${PACKAGES[@]}"

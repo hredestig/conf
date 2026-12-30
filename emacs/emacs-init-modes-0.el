@@ -69,13 +69,6 @@
   (dolist (cmd '("vim" "zsh" "perldoc" "mc" "bash" "lynx"))
     (add-to-list 'eshell-visual-commands cmd)))
 
-;; python
-(load "python-extras" nil t)
-(add-hook 'python-mode-hook
-          (lambda ()
-            (local-set-key (kbd "C-c C-e") #'python-extras-run-line)
-            (local-set-key (kbd "C-c C-g") #'python-extras-run-line-no-indent)))
-
 ;; ess
 (setq inferior-R-args "--no-restore-history --no-save --no-restore ")
 (setq ess-eval-visibly nil)
